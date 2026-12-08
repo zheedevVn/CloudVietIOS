@@ -91,9 +91,11 @@ class NCMedia: UIViewController {
         let item = UIBarButtonItem(image: UIImage(systemName: "calendar"), primaryAction: action)
         item.menuRepresentation = action
         item.accessibilityLabel = action.title
+        #if compiler(>=6.4)
         if #available(iOS 27.1, *) {
             item.axisBehavior = .horizontalOnly
         }
+        #endif
         return item
     }()
     internal var lastVisibleDateRange: (first: IndexPath, last: IndexPath)?

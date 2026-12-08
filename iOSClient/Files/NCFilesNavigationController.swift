@@ -171,9 +171,11 @@ class NCFilesNavigationController: NCMainNavigationController {
             item.menuRepresentation = button.menu.map {
                 UIMenu(title: title, image: UIImage(systemName: "person.crop.circle"), children: $0.children)
             }
+            #if compiler(>=6.4)
             if #available(iOS 27.0, *) {
                 item.visibilityPriority = .high
             }
+            #endif
         }
     }
 }

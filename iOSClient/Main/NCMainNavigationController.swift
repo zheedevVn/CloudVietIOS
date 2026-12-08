@@ -48,12 +48,14 @@ class NCMainNavigationController: UINavigationController, UINavigationController
         }
         let item = UIBarButtonItem(image: UIImage(systemName: "sidebar.left"), primaryAction: action)
         item.menuRepresentation = action
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *) {
             item.visibilityPriority = .high
         }
         if #available(iOS 27.1, *) {
             item.axisBehavior = .horizontalOnly
         }
+        #endif
         item.accessibilityLabel = NSLocalizedString("_sidebar_navigation_", comment: "")
         item.accessibilityIdentifier = "openSidebar"
         return item
@@ -175,11 +177,13 @@ class NCMainNavigationController: UINavigationController, UINavigationController
     // MARK: - Navigation
 
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *),
            viewController is NCCollectionViewCommon || viewController is NCMedia || viewController is AlbumsViewController ||
            viewController is NCTrash || viewController is NCActivity || viewController is UIHostingController<TransfersView> {
             viewController.navigationItem.navigationBarMinimization.minimizationBehavior = .never
         }
+        #endif
 
         menuPlus?.updatePlusButtonVisibility(for: viewController, animation: false)
         Task { @MainActor in

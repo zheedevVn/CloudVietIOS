@@ -86,12 +86,14 @@ final class NCMediaAdaptiveLayoutView: UIView {
         super.layoutSubviews()
 
         var divisionFrames: [CGRect] = []
+        #if compiler(>=6.4)
         if #available(iOS 27.1, *), isLayoutEnabled {
             // Reading here lets UIKit track changes even when the bounds stay the same.
             divisionFrames = reservedRegions(kind: .division)
                 .filter(\.isActive)
                 .map(\.frame)
         }
+        #endif
 
         updateLayout(divisionFrames: divisionFrames)
     }

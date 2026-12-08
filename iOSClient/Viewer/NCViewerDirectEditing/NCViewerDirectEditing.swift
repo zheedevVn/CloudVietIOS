@@ -202,6 +202,7 @@ final class NCViewerDirectEditing: UIViewController, WKNavigationDelegate, WKScr
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
 
+        #if compiler(>=6.4)
         guard usesAdaptiveLayout,
               #available(iOS 27.1, *),
               let bottomConstraint,
@@ -247,6 +248,7 @@ final class NCViewerDirectEditing: UIViewController, WKNavigationDelegate, WKScr
         }
         foldSeparatorView?.isHidden = !(isFolded && didFinishEditorNavigation)
         requestFoldedTextFocus()
+        #endif
     }
 
     private func requestFoldedTextFocus() {

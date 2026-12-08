@@ -64,11 +64,15 @@ struct NCShareView: View {
             .toolbar(.visible, for: .navigationBar)
             .toolbarBackground(.hidden, for: .navigationBar)
             .complexModifier { content in
+                #if compiler(>=6.4)
                 if #available(iOS 27.0.1, *) {
                     content.toolbarMinimizationBehavior(.never, for: .navigationBar)
                 } else {
                     content
                 }
+                #else
+                content
+                #endif
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -83,12 +87,16 @@ struct NCShareView: View {
                         NCShareAccountMenu(model: model)
                             .disabled(model.isPreparingUpload || model.isSwitchingAccount || model.isLoadingAccounts)
                     }
+                    #if compiler(>=6.4)
                     if #available(iOS 27.1, *) {
                         account.axisBehavior(.horizontalOnly)
                             .visibilityPriority(.high)
                     } else {
                         account
                     }
+                    #else
+                    account
+                    #endif
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(NSLocalizedString("_cancel_", comment: "")) { model.cancel() }

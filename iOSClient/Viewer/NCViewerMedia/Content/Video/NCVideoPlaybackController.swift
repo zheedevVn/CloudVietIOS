@@ -295,9 +295,13 @@ final class NCVideoPlaybackController: ObservableObject {
                     do {
                         let session = AVAudioSession.sharedInstance()
                         try session.setCategory(.playback, mode: .moviePlayback, options: [])
+                        #if compiler(>=6.4)
                         if #unavailable(iOS 27.0) {
                             try session.setActive(true)
                         }
+                        #else
+                        try session.setActive(true)
+                        #endif
                         continuation.resume()
                     } catch {
                         continuation.resume(throwing: error)
@@ -306,9 +310,11 @@ final class NCVideoPlaybackController: ObservableObject {
             }
 
             guard !Task.isCancelled else { return false }
+            #if compiler(>=6.4)
             if #available(iOS 27.0, *) {
                 return try await AVAudioSession.sharedInstance().activate(options: [])
             }
+            #endif
             return true
         } catch {
             nkLog(tag: NCGlobal.shared.logTagViewer, emoji: .error, message: "VIDEO audio session error: \(error.localizedDescription)", consoleOnly: true)

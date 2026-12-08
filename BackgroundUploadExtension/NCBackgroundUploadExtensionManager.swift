@@ -51,6 +51,7 @@ final class NCBackgroundUploadExtensionManager {
         return true
     }
 
+    #if compiler(>=6.4)
     /// Enables the PhotoKit upload extension when eligible and refreshes its network options if active.
     /// Returns the resulting PhotoKit enabled state, or `false` when eligibility or configuration fails.
     func ensureEnabled() async -> Bool {
@@ -489,4 +490,9 @@ final class NCBackgroundUploadExtensionManager {
             return false
         }
     }
+    #else
+    func ensureEnabled() async -> Bool { false }
+    func cancelUploads(account: String) async {}
+    func disableIfIdle(force: Bool = false) async -> Bool { false }
+    #endif
 }

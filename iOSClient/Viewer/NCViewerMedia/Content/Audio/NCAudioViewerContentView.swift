@@ -604,9 +604,13 @@ final class NCAudioViewerModel: ObservableObject {
                     do {
                         let session = AVAudioSession.sharedInstance()
                         try session.setCategory(.playback, mode: .default, options: [])
+                        #if compiler(>=6.4)
                         if #unavailable(iOS 27.0) {
                             try session.setActive(true)
                         }
+                        #else
+                        try session.setActive(true)
+                        #endif
                         continuation.resume()
                     } catch {
                         continuation.resume(throwing: error)
@@ -614,9 +618,11 @@ final class NCAudioViewerModel: ObservableObject {
                 }
             }
 
+            #if compiler(>=6.4)
             if #available(iOS 27.0, *) {
                 return try await AVAudioSession.sharedInstance().activate(options: [])
             }
+            #endif
 
             return true
         } catch {
