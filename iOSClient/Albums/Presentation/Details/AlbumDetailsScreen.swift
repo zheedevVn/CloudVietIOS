@@ -1,0 +1,109 @@
+// SPDX-FileCopyrightText: Nextcloud GmbH
+// SPDX-FileCopyrightText: 2026 Dhanesh
+// SPDX-FileCopyrightText: 2026 Marino Faggiana
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import SwiftUI
+
+struct AlbumDetailsScreen: View {
+    private unowned let controller: NCMainTabBarController
+    @StateObject private var viewModel: AlbumDetailsViewModel
+
+    init(controller: NCMainTabBarController, viewModel: AlbumDetailsViewModel) {
+        self.controller = controller
+        _viewModel = StateObject(wrappedValue: viewModel)
+    }
+
+    var body: some View {
+        ZStack {
+            content()
+                .scrollBounceBehavior(.always, axes: .vertical)
+
+            if viewModel.isLoadingPopupVisible {
+                NCLoadingAlert()
+            }
+        }
+        .sheet(
+            isPresented: $viewModel.isPhotoSelectionSheetVisible
+        ) {
+            PhotoSelectionSheet(controller: controller, onPhotosSelected: viewModel.onPhotosSelected)
+        }
+        .inputAlbumNameAlert(
+            isPresented: $viewModel.isRenameAlbumPopupVisible,
+            albumName: $viewModel.newAlbumName,
+            error: viewModel.newAlbumNameError,
+            isForRenamingAlbum: true,
+            onCreate: {
+                viewModel.onRenameAlbumPopupConfirm()
+            },
+            onCancel: {
+                viewModel.onRenameAlbumPopupCancel()
+            }
+        )
+        .alert(
+            NSLocalizedString("_albums_delete_album_popup_title_", comment: ""),
+            isPresented: $viewModel.isDeleteAlbumPopupVisible,
+            actions: {
+                Button(
+                    NSLocalizedString("_delete_", comment: ""),
+                    role: .destructive,
+                    action: viewModel.onDeleteAlbumPopupConfirm
+                )
+                Button(
+                    NSLocalizedString("_cancel_", comment: ""),
+                    role: .cancel,
+                    action: viewModel.onDeleteAlbumPopupCancel
+                )
+            },
+            message: {
+                Text(NSLocalizedString("_albums_delete_album_popup_desc_", comment: ""))
+            }
+        )
+        .onAppear {
+            // Force end selection mode so the tab bar remains visible on this screen
+            NotificationCenter.default.post(name: Notification.Name("NCSelectionModeDidEnd"), object: nil)
+        }
+        .onDisappear {
+            NotificationCenter.default.post(name: Notification.Name("NCSelectionModeDidEnd"), object: nil)
+        }
+        .onChange(of: viewModel.isPhotoSelectionSheetVisible) { _, isPresented in
+            if isPresented == false {
+                NotificationCenter.default.post(name: Notification.Name("NCSelectionModeDidEnd"), object: nil)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content() -> some View {
+        if viewModel.isLoading && !viewModel.hasCachedPhotos {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let error = viewModel.errorMessage {
+            ScrollView {
+                Text(error)
+                    .frame(maxWidth: .infinity)
+            }
+            .refreshable { viewModel.onPulledToRefresh() }
+        } else if viewModel.photos.isEmpty {
+            NoPhotosEmptyView(
+                onAddPhotosIntent: handleAddPhotosIntent
+            )
+            .refreshable { viewModel.onPulledToRefresh() }
+        } else {
+            PhotosGridView(
+                controller: controller,
+                photos: viewModel.photos,
+                albumTitle: viewModel.screenTitle,
+                onRemovePhoto: { photo in
+                    Task { @MainActor in
+                        await viewModel.removePhoto(photo)
+                    }
+                }
+            )
+            .refreshable { viewModel.onPulledToRefresh() }
+        }
+    }
+
+    private func handleAddPhotosIntent() {
+        viewModel.onAddPhotosIntent()
+    }
+}

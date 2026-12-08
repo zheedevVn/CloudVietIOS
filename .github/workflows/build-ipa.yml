@@ -1,0 +1,57 @@
+name: Build CloudViet IPA
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+env:
+  PROJECT: Nextcloud.xcodeproj
+  SCHEME: Nextcloud
+  APP_NAME: CloudViet
+
+jobs:
+  build-ipa:
+    name: Build Unsigned IPA
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Firebase mock config if missing
+        run: |
+          if [ ! -f GoogleService-Info.plist ]; then
+            curl -fsSL "https://raw.githubusercontent.com/firebase/quickstart-ios/master/mock-GoogleService-Info.plist" -o GoogleService-Info.plist
+          fi
+
+      - name: Build Release Archive (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project "${{ env.PROJECT }}" \
+            -scheme "${{ env.SCHEME }}" \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "build/${{ env.APP_NAME }}.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PRODUCT_NAME="${{ env.APP_NAME }}"
+
+      - name: Package CloudViet.ipa
+        run: |
+          mkdir -p build/ipa/Payload
+          APP_PATH=$(find "build/${{ env.APP_NAME }}.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -n 1)
+          cp -R "$APP_PATH" "build/ipa/Payload/${{ env.APP_NAME }}.app"
+          cd build/ipa
+          zip -qry "../${{ env.APP_NAME }}.ipa" Payload
+
+      - name: Upload CloudViet.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudViet-IPA
+          path: build/CloudViet.ipa
+          retention-days: 14

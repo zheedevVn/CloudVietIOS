@@ -1,0 +1,154 @@
+# SPDX-FileCopyrightText: 2024 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Build and test main target
+
+on:
+  push:
+    branches:
+      - master
+      - develop
+  pull_request:
+    types:
+      - synchronize
+      - opened
+      - reopened
+      - ready_for_review
+    branches:
+      - master
+      - develop
+
+env:
+  PROJECT: Nextcloud.xcodeproj
+  DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=27.2
+  SCHEME: Nextcloud
+  XCODE_VERSION: '27.2'
+  SERVER_BRANCH: stable30
+  PHP_VERSION: 8.3
+
+jobs:
+  build:
+    name: Build
+    runs-on: xcode-27
+    if: github.event.pull_request.draft == false
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Download GoogleService-Info.plist
+      run: wget "https://raw.githubusercontent.com/firebase/quickstart-ios/master/mock-GoogleService-Info.plist" -O GoogleService-Info.plist
+
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+
+    - name: Run Xcode Build
+      run: |
+        set -o pipefail && \
+        xcodebuild build-for-testing \
+        -scheme "${{ env.SCHEME }}" \
+        -destination "${{ env.DESTINATION }}" \
+        -derivedDataPath "DerivedData" \
+        | xcbeautify --quieter
+
+    - name: Upload Build Products
+      uses: actions/upload-artifact@v7
+      with:
+        name: Nextcloud for iOS
+        path: DerivedData/Build/Products
+        retention-days: 4
+
+  test:
+    name: Run Unit Tests
+    runs-on: xcode-27
+    timeout-minutes: 40
+    needs: [build]
+
+    if: github.event.pull_request.draft == false
+    
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+
+    - name: Prepare PHP ${{ env.PHP_VERSION }}
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ env.PHP_VERSION }}
+        # https://docs.nextcloud.com/server/stable/admin_manual/installation/source_installation.html#prerequisites-for-manual-installation
+        extensions: apcu, bz2, ctype, curl, dom, fileinfo, gd, iconv, intl, json, libxml, mbstring, openssl, pcntl, posix, session, simplexml, xmlreader, xmlwriter, zip, zlib, pgsql, pdo_pgsql
+        coverage: none
+        ini-file: development
+        ini-values: apc.enable_cli=on, disable_functions=
+
+    - name: Checkout Nextcloud Server
+      uses: actions/checkout@v7
+      with:
+        submodules: true
+        repository: nextcloud/server
+        path: server
+        ref: ${{ env.SERVER_BRANCH }}
+
+    - name: Checkout Download Limits App
+      uses: actions/checkout@v7
+      with:
+        repository: nextcloud/files_downloadlimit
+        path: server/apps/files_downloadlimit
+        ref: ${{ env.SERVER_BRANCH }}
+
+    - name: Install Nextcloud Server
+      run: |
+        mkdir server/data
+        ./server/occ maintenance:install --verbose --database=sqlite --database-name=nextcloud --database-host=127.0.0.1 --database-user=root --database-pass=rootpassword --admin-user admin --admin-pass admin
+        ./server/occ config:system:set force_language --value=en
+        ./server/occ config:system:set hashing_default_password --value=true --type=boolean
+        ./server/occ config:system:set auth.bruteforce.protection.enabled --value false --type bool
+        ./server/occ config:system:set ratelimit.protection.enabled --value false --type bool
+        ./server/occ app:enable files_downloadlimit
+        ./server/occ background:cron
+        PHP_CLI_SERVER_WORKERS=5 php -S localhost:8080 -t server/ &
+
+    - name: Download Build
+      uses: actions/download-artifact@v8
+      with:
+        name: Nextcloud for iOS
+
+    - name: Assert Nextcloud Server Status
+      run: curl --fail --show-error --silent --max-time 5 --retry 5 --retry-delay 2 --retry-max-time 30 --retry-all-errors http://localhost:8080/status.php
+
+    - name: Boot iOS Simulator
+      run: |
+        xcrun simctl boot "iPhone 17"
+        xcrun simctl bootstatus "iPhone 17" -b
+        xcrun simctl spawn "iPhone 17" defaults write NSGlobalDomain AppleLanguages -array en
+        xcrun simctl spawn "iPhone 17" defaults write NSGlobalDomain AppleLocale -string en_US
+        xcrun simctl shutdown "iPhone 17"
+        xcrun simctl boot "iPhone 17"
+        xcrun simctl bootstatus "iPhone 17" -b
+
+    - name: Run Xcode Unit Tests
+      timeout-minutes: 25
+      shell: bash
+      run: |
+        set -o pipefail
+        # UI tests remain available in the shared scheme for local execution.
+        xcodebuild test-without-building \
+        -xctestrun $(find . -type f -name "*.xctestrun") \
+        -destination "${{ env.DESTINATION }}" \
+        -derivedDataPath "DerivedData" \
+        -only-testing:NextcloudUnitTests \
+        -test-timeouts-enabled YES \
+        -default-test-execution-time-allowance 600 \
+        -maximum-test-execution-time-allowance 600 \
+        -resultBundlePath "TestResult.xcresult"
+
+    - name: Upload Xcode Test Results
+      uses: actions/upload-artifact@v7
+      if: ${{ always() }}
+      with:
+        name: TestResult.xcresult
+        path: "TestResult.xcresult"
