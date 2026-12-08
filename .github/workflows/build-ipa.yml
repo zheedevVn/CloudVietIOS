@@ -36,16 +36,21 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -archivePath "build/${{ env.APP_NAME }}.xcarchive" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            PRODUCT_NAME="${{ env.APP_NAME }}"
+            CODE_SIGN_IDENTITY=""
 
       - name: Package CloudViet.ipa
         run: |
           mkdir -p build/ipa/Payload
           APP_PATH=$(find "build/${{ env.APP_NAME }}.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -n 1)
-          cp -R "$APP_PATH" "build/ipa/Payload/${{ env.APP_NAME }}.app"
+          if [ -z "$APP_PATH" ]; then
+            echo "Error: .app bundle not found in archive"
+            exit 1
+          fi
+          cp -R "$APP_PATH" "build/ipa/Payload/"
           cd build/ipa
           zip -qry "../${{ env.APP_NAME }}.ipa" Payload
 
