@@ -21,21 +21,23 @@ final class NCManageDatabase: @unchecked Sendable {
     internal let utilityFileSystem = NCUtilityFileSystem()
 
     init() {
-        let dirGroup = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup)
+        let dirGroup = NCUtilityFileSystem.sharedContainerURL()
         let bundleUrl: URL = Bundle.main.bundleURL
         let bundlePathExtension: String = bundleUrl.pathExtension
         let isAppex: Bool = bundlePathExtension == "appex"
 
         self.core = NCManageDatabaseCore()
 
-        // Disable file protection for directory DB
-        if let folderPathURL = dirGroup?.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud) {
-            let folderPath = folderPathURL.path
-            do {
-                try FileManager.default.setAttributes([FileAttributeKey.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: folderPath)
-            } catch {
-                nkLog(tag: NCGlobal.shared.logTagDatabase, emoji: .error, message: "Realm directory setAttributes error: \(error)")
-            }
+        // Ensure database directory exists and disable file protection for directory DB
+        let folderPathURL = dirGroup.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud)
+        let folderPath = folderPathURL.path
+        if !FileManager.default.fileExists(atPath: folderPath) {
+            try? FileManager.default.createDirectory(atPath: folderPath, withIntermediateDirectories: true)
+        }
+        do {
+            try FileManager.default.setAttributes([FileAttributeKey.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: folderPath)
+        } catch {
+            nkLog(tag: NCGlobal.shared.logTagDatabase, emoji: .error, message: "Realm directory setAttributes error: \(error)")
         }
 
         // Open Realm
@@ -47,8 +49,12 @@ final class NCManageDatabase: @unchecked Sendable {
     // MARK: -
 
     func openRealm() {
-        let dirGroup = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup)
-        let databaseFileUrl = dirGroup?.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud + "/" + databaseName)
+        let dirGroup = NCUtilityFileSystem.sharedContainerURL()
+        let databaseFolderUrl = dirGroup.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud)
+        if !FileManager.default.fileExists(atPath: databaseFolderUrl.path) {
+            try? FileManager.default.createDirectory(at: databaseFolderUrl, withIntermediateDirectories: true)
+        }
+        let databaseFileUrl = databaseFolderUrl.appendingPathComponent(databaseName)
         let configuration = Realm.Configuration(fileURL: databaseFileUrl,
                                                 schemaVersion: databaseSchemaVersion,
                                                 migrationBlock: { migration, oldSchemaVersion in
@@ -63,23 +69,21 @@ final class NCManageDatabase: @unchecked Sendable {
             }
         } catch let error {
             nkLog(tag: NCGlobal.shared.logTagDatabase, emoji: .error, message: "Realm open failed: \(error)")
-            if let realmURL = databaseFileUrl {
-                let filesToDelete = [
-                    realmURL,
-                    realmURL.appendingPathExtension("lock"),
-                    realmURL.appendingPathExtension("note"),
-                    realmURL.appendingPathExtension("management")
-                ]
+            let filesToDelete = [
+                databaseFileUrl,
+                databaseFileUrl.appendingPathExtension("lock"),
+                databaseFileUrl.appendingPathExtension("note"),
+                databaseFileUrl.appendingPathExtension("management")
+            ]
 
-                for file in filesToDelete {
-                    do {
-                        try FileManager.default.removeItem(at: file)
-                    } catch { }
-                }
+            for file in filesToDelete {
+                do {
+                    try FileManager.default.removeItem(at: file)
+                } catch { }
             }
 
             do {
-                let realm = try Realm()
+                let realm = try Realm(configuration: configuration)
                 if let url = realm.configuration.fileURL {
                     nkLog(tag: NCGlobal.shared.logTagDatabase, emoji: .start, message: "Realm is located at: \(url.path)", consoleOnly: true)
                 }
@@ -91,8 +95,12 @@ final class NCManageDatabase: @unchecked Sendable {
 
     @discardableResult
     func openRealmBackground() -> Bool {
-        let dirGroup = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup)
-        let databaseFileUrl = dirGroup?.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud + "/" + databaseName)
+        let dirGroup = NCUtilityFileSystem.sharedContainerURL()
+        let databaseFolderUrl = dirGroup.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud)
+        if !FileManager.default.fileExists(atPath: databaseFolderUrl.path) {
+            try? FileManager.default.createDirectory(at: databaseFolderUrl, withIntermediateDirectories: true)
+        }
+        let databaseFileUrl = databaseFolderUrl.appendingPathComponent(databaseName)
         let configuration = Realm.Configuration(fileURL: databaseFileUrl,
                                                 schemaVersion: databaseSchemaVersion,
                                                 migrationBlock: { migration, oldSchemaVersion in

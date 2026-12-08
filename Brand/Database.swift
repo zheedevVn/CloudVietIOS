@@ -6,6 +6,6 @@ import Foundation
 
 // Database Realm
 //
-let databaseName                    = "nextcloud.realm"
+let databaseName                    = "cloudviet.realm"
 let tableAccountBackup              = "tableAccountBackup.json"
 let databaseSchemaVersion: UInt64   = 425

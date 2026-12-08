@@ -1,4 +1,4 @@
-name: Build CloudViet IPA
+name: Build CloudVietIOS IPA
 
 on:
   push:
@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
 
 env:
-  PROJECT: Nextcloud.xcodeproj
-  SCHEME: Nextcloud
-  APP_NAME: CloudViet
+  PROJECT: CloudVietIOS.xcodeproj
+  SCHEME: CloudVietIOS
+  APP_NAME: CloudVietIOS
 
 jobs:
   build-ipa:
@@ -51,7 +51,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Package CloudViet.ipa
+      - name: Package CloudVietIOS.ipa
         run: |
           mkdir -p build/ipa/Payload
           APP_PATH=$(find "build/${{ env.APP_NAME }}.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -n 1)
@@ -63,9 +63,9 @@ jobs:
           cd build/ipa
           zip -qry "../${{ env.APP_NAME }}.ipa" Payload
 
-      - name: Upload CloudViet.ipa Artifact
+      - name: Upload CloudVietIOS.ipa Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CloudViet-IPA
-          path: build/CloudViet.ipa
+          name: CloudVietIOS-IPA
+          path: build/CloudVietIOS.ipa
           retention-days: 14

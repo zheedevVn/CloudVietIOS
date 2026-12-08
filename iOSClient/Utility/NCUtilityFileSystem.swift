@@ -10,14 +10,27 @@ final class NCUtilityFileSystem: NSObject, @unchecked Sendable {
     let fileManager = FileManager()
     private let fileIO = DispatchQueue(label: "FileManager.Delete", qos: .utility)
 
+    static func sharedContainerURL() -> URL {
+        if let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup) {
+            return groupURL
+        }
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let fallback = appSupport.appendingPathComponent("CloudVietShared", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: fallback.path) {
+            try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
+        }
+        return fallback
+    }
+
     var directoryGroup: String {
-        return fileManager.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup)?.path ?? ""
+        return Self.sharedContainerURL().path
     }
     var directoryDocuments: String {
         return NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first ?? ""
     }
     var directoryCertificates: String {
-        guard let directoryGroup = fileManager.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup) else { return "" }
+        let directoryGroup = Self.sharedContainerURL()
         let path = directoryGroup.appendingPathComponent(NCGlobal.shared.appCertificates).path
         if !fileManager.fileExists(atPath: path) {
             do {
@@ -27,7 +40,7 @@ final class NCUtilityFileSystem: NSObject, @unchecked Sendable {
         return path
     }
     var directoryUserData: String {
-        guard let directoryGroup = fileManager.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup) else { return "" }
+        let directoryGroup = Self.sharedContainerURL()
         let path = directoryGroup.appendingPathComponent(NCGlobal.shared.appUserData).path
         if !fileManager.fileExists(atPath: path) {
             do {
@@ -37,7 +50,7 @@ final class NCUtilityFileSystem: NSObject, @unchecked Sendable {
         return path
     }
     var directoryScan: String {
-        guard let directoryGroup = fileManager.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup) else { return "" }
+        let directoryGroup = Self.sharedContainerURL()
         let path = directoryGroup.appendingPathComponent(NCGlobal.shared.appScan).path
         if !fileManager.fileExists(atPath: path) {
             do {
@@ -59,9 +72,7 @@ final class NCUtilityFileSystem: NSObject, @unchecked Sendable {
     }
 
     func getDirectoryProviderStorage() -> String {
-        guard let directoryGroup = fileManager.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup) else {
-            return ""
-        }
+        let directoryGroup = Self.sharedContainerURL()
         let path = directoryGroup.appendingPathComponent(NCGlobal.shared.directoryProviderStorage).path
         if !fileManager.fileExists(atPath: path) {
             do {
@@ -76,8 +87,8 @@ final class NCUtilityFileSystem: NSObject, @unchecked Sendable {
     /// Returns a stable document storage path as String, based on the shared App Group and domain info.
     /// Useful for storing per-domain data (DB, cache, etc.) accessible from both app and File Provider extension.
     func getDocumentStorage(userId: String, urlBase: String) -> String {
-        guard let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup),
-              let urlBase = NSURL(string: urlBase),
+        let groupURL = Self.sharedContainerURL()
+        guard let urlBase = NSURL(string: urlBase),
               let host = urlBase.host else {
             return ""
         }
@@ -487,7 +498,7 @@ final class NCUtilityFileSystem: NSObject, @unchecked Sendable {
     }
 
     func createDirectoryStandard() {
-        guard let directoryGroup = fileManager.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup)?.path else { return }
+        let directoryGroup = Self.sharedContainerURL().path
         if !fileManager.fileExists(atPath: directoryDocuments) { try? fileManager.createDirectory(atPath: directoryDocuments, withIntermediateDirectories: true) }
         let appDatabaseNextcloud = directoryGroup + "/" + NCGlobal.shared.appDatabaseNextcloud
         if !fileManager.fileExists(atPath: appDatabaseNextcloud) { try? fileManager.createDirectory(atPath: appDatabaseNextcloud, withIntermediateDirectories: true) }

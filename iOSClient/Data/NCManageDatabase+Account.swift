@@ -150,10 +150,7 @@ extension NCManageDatabase {
     /// Asynchronously backs up all `tableAccount` entries with non-empty passwords to a JSON file inside the app group container.
     /// If Realm initialization or access crashes, the error is logged and the operation is aborted safely.
     func backupTableAccountToFileAsync() async {
-        guard let groupDirectory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup) else {
-            nkLog(error: "App group directory not found")
-            return
-        }
+        let groupDirectory = NCUtilityFileSystem.sharedContainerURL()
 
         let backupDirectory = groupDirectory.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud)
         let fileURL = backupDirectory.appendingPathComponent(tableAccountBackup)
@@ -196,10 +193,8 @@ extension NCManageDatabase {
     }
 
     func restoreTableAccountFromFile() {
-        let dirGroup = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup)
-        guard let fileURL = dirGroup?.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud + "/" + tableAccountBackup) else {
-            return
-        }
+        let dirGroup = NCUtilityFileSystem.sharedContainerURL()
+        let fileURL = dirGroup.appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud + "/" + tableAccountBackup)
 
         nkLog(debug: "Trying to restore account from backup...")
 

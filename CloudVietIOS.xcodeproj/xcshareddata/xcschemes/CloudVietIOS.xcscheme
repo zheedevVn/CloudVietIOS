@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "F77B0DEB1D118A16002130FE"
-               BuildableName = "Nextcloud.app"
+               BuildableName = "CloudVietIOS.app"
                BlueprintName = "Nextcloud"
-               ReferencedContainer = "container:Nextcloud.xcodeproj">
+               ReferencedContainer = "container:CloudVietIOS.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -31,7 +31,7 @@
                BlueprintIdentifier = "C0046CD92A17B98400D87C9D"
                BuildableName = "NextcloudUITests.xctest"
                BlueprintName = "NextcloudUITests"
-               ReferencedContainer = "container:Nextcloud.xcodeproj">
+               ReferencedContainer = "container:CloudVietIOS.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -45,7 +45,7 @@
                BlueprintIdentifier = "C04E2F1F2A17BB4D001BAD85"
                BuildableName = "NextcloudIntegrationTests.xctest"
                BlueprintName = "NextcloudIntegrationTests"
-               ReferencedContainer = "container:Nextcloud.xcodeproj">
+               ReferencedContainer = "container:CloudVietIOS.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -59,7 +59,7 @@
                BlueprintIdentifier = "AF8ED1F82757821000B8DBC4"
                BuildableName = "NextcloudUnitTests.xctest"
                BlueprintName = "NextcloudUnitTests"
-               ReferencedContainer = "container:Nextcloud.xcodeproj">
+               ReferencedContainer = "container:CloudVietIOS.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -77,9 +77,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F77B0DEB1D118A16002130FE"
-            BuildableName = "Nextcloud.app"
+            BuildableName = "CloudVietIOS.app"
             BlueprintName = "Nextcloud"
-            ReferencedContainer = "container:Nextcloud.xcodeproj">
+            ReferencedContainer = "container:CloudVietIOS.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -91,7 +91,7 @@
                BlueprintIdentifier = "AF8ED1F82757821000B8DBC4"
                BuildableName = "NextcloudUnitTests.xctest"
                BlueprintName = "NextcloudUnitTests"
-               ReferencedContainer = "container:Nextcloud.xcodeproj">
+               ReferencedContainer = "container:CloudVietIOS.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -102,7 +102,7 @@
                BlueprintIdentifier = "C04E2F1F2A17BB4D001BAD85"
                BuildableName = "NextcloudIntegrationTests.xctest"
                BlueprintName = "NextcloudIntegrationTests"
-               ReferencedContainer = "container:Nextcloud.xcodeproj">
+               ReferencedContainer = "container:CloudVietIOS.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -112,7 +112,7 @@
                BlueprintIdentifier = "C0046CD92A17B98400D87C9D"
                BuildableName = "NextcloudUITests.xctest"
                BlueprintName = "NextcloudUITests"
-               ReferencedContainer = "container:Nextcloud.xcodeproj">
+               ReferencedContainer = "container:CloudVietIOS.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -132,9 +132,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F77B0DEB1D118A16002130FE"
-            BuildableName = "Nextcloud.app"
+            BuildableName = "CloudVietIOS.app"
             BlueprintName = "Nextcloud"
-            ReferencedContainer = "container:Nextcloud.xcodeproj">
+            ReferencedContainer = "container:CloudVietIOS.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -179,9 +179,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F77B0DEB1D118A16002130FE"
-            BuildableName = "Nextcloud.app"
+            BuildableName = "CloudVietIOS.app"
             BlueprintName = "Nextcloud"
-            ReferencedContainer = "container:Nextcloud.xcodeproj">
+            ReferencedContainer = "container:CloudVietIOS.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

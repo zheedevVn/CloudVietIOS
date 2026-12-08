@@ -27,9 +27,9 @@ final class NCGlobal: Sendable {
 
     // Service
     //
-    let metadataKeyedUnarchiver                     = "it.twsweb.nextcloud.metadata"
-    let refreshTask                                 = "com.nextcloud.refreshTask"
-    let processingTask                              = "com.nextcloud.processingTask"
+    let metadataKeyedUnarchiver                     = "vn.zheedev.CloudVietIOS.metadata"
+    let refreshTask                                 = "vn.zheedev.CloudVietIOS.refreshTask"
+    let processingTask                              = "vn.zheedev.CloudVietIOS.processingTask"
 
     // App
     //

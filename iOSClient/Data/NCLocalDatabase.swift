@@ -81,13 +81,7 @@ final class NCLocalDatabase: @unchecked Sendable {
 
     private static func makeDatabasePool() throws -> DatabasePool {
         let fileManager = FileManager.default
-        guard let appGroupURL = fileManager.containerURL(
-            forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup
-        ) else {
-            throw CocoaError(.fileNoSuchFile, userInfo: [
-                NSFilePathErrorKey: NCBrandOptions.shared.capabilitiesGroup
-            ])
-        }
+        let appGroupURL = NCUtilityFileSystem.sharedContainerURL()
 
         let databaseDirectoryURL = appGroupURL
             .appendingPathComponent(NCGlobal.shared.appDatabaseNextcloud, isDirectory: true)

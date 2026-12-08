@@ -4,8 +4,8 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.nextcloud.refreshTask</string>
-		<string>com.nextcloud.processingTask</string>
+		<string>vn.zheedev.CloudVietIOS.refreshTask</string>
+		<string>vn.zheedev.CloudVietIOS.processingTask</string>
 	</array>
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
