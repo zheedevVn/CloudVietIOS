@@ -14,8 +14,11 @@ final class NCPreferences: NSObject {
 
     /// Shared directory used by the app and its extensions for the persistent NextcloudKit log.
     static var sharedLogDirectory: URL? {
-        NCUtilityFileSystem.sharedContainerURL()
-            .appendingPathComponent("Logs", isDirectory: true)
+        let baseURL = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: NCBrandOptions.shared.capabilitiesGroup)
+            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("CloudVietShared", isDirectory: true)
+        return baseURL?.appendingPathComponent("Logs", isDirectory: true)
     }
 
     let keychain = Keychain(service: "vn.zheedev.CloudVietIOS.keychain")
