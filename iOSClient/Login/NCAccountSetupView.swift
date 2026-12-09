@@ -20,6 +20,7 @@ private enum CloudVietProvider: String, CaseIterable, Identifiable {
         }
     }
 
+    @MainActor
     func title(language: NCAppLanguageManager) -> String {
         switch self {
         case .cloudViet:
