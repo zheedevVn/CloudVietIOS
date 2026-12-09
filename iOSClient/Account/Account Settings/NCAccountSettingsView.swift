@@ -28,16 +28,20 @@ struct NCAccountSettingsView: View {
                     TabView(selection: $model.indexActiveAccount) {
                         ForEach(0..<model.tblAccounts.count, id: \.self) { index in
                             let status = model.getUserStatus()
-                            let avatar = NCUtility().loadUserImage(for: model.tblAccounts[index].user, displayName: model.tblAccounts[index].displayName, urlBase: model.tblAccounts[index].urlBase)
 
                             //
                             // User
                             VStack {
-                                Image(uiImage: avatar)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(height: 65)
-                                    .frame(maxWidth: .infinity)
+                                ZStack {
+                                    Circle()
+                                        .fill(LinearGradient(colors: [Color(red: 0.06, green: 0.46, blue: 0.43), Color(red: 0.13, green: 0.72, blue: 0.62)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        .frame(width: 84, height: 84)
+                                        .shadow(color: Color(red: 0.06, green: 0.46, blue: 0.43).opacity(0.35), radius: 8, y: 4)
+                                    Text(String((model.tblAccounts[index].displayName.isEmpty ? model.tblAccounts[index].user : model.tblAccounts[index].displayName).prefix(1)).uppercased())
+                                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                                        .foregroundStyle(.white)
+                                }
+                                .frame(maxWidth: .infinity)
                                 if let statusImage = status.statusImage {
                                     ZStack {
                                         Circle()
@@ -54,11 +58,14 @@ struct NCAccountSettingsView: View {
                                 }
                                 Text(model.getUserName())
                                     .cappedFont(.subheadline, maxDynamicType: .xxxLarge)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.title3.weight(.bold))
                                 if let urlBase = model.tblAccounts[index].urlBase as String?, !urlBase.isEmpty {
-                                    Text(urlBase)
+                                    Text(urlBase.replacingOccurrences(of: "https://", with: ""))
                                         .cappedFont(.caption, maxDynamicType: .xxxLarge)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(Color(red: 0.13, green: 0.72, blue: 0.62))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 4)
+                                        .background(Color(red: 0.13, green: 0.72, blue: 0.62).opacity(0.15), in: Capsule())
                                 }
                                 Spacer()
                                     .frame(height: 8)
