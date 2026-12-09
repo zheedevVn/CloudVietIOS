@@ -3,41 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import NextcloudKit
-import NextcloudKitUI
 import SwiftUI
 import UIKit
 
-private enum CloudVietProvider: String, CaseIterable, Identifiable {
-    case cloudViet = "cloudviet"
-    case custom = "custom"
-
-    var id: String { rawValue }
-
-    var defaultServerURL: String {
-        switch self {
-        case .cloudViet: return NCBrandOptions.shared.linkLoginHost
-        case .custom: return ""
-        }
-    }
-
-    @MainActor
-    func title(language: NCAppLanguageManager) -> String {
-        switch self {
-        case .cloudViet:
-            return "CloudViet (cloudviet.mmovn.space)"
-        case .custom:
-            return language.text(vi: "Máy chủ tùy chỉnh (WebDAV / Nextcloud)", en: "Custom Server (WebDAV / Nextcloud)")
-        }
-    }
-}
-
-/// CloudViet onboarding and login view with Vietnamese-first bilingual UI, direct login, QR scanner, provider picker, and sign up.
+/// CloudViet onboarding and login view with Vietnamese-first bilingual UI, direct login, QR scanner, and in-app sign up.
 struct NCAccountSetupView: View {
     @Bindable var model: NCAccountSetupModel
     @State private var languageManager = NCAppLanguageManager.shared
 
-    @State private var selectedProvider: CloudVietProvider = .cloudViet
-    @State private var serverAddress: String = NCBrandOptions.shared.linkLoginHost
     @State private var username: String = ""
     @State private var password: String = ""
     @State private var showPassword = false
@@ -46,10 +19,14 @@ struct NCAccountSetupView: View {
 
     @State private var isShowingQRScanner = false
     @State private var signUpWebURL: URL?
-    @State private var isShowingBrowserLogin = false
 
     private var brandColor: Color {
         Color(uiColor: NCBrandColor.shared.customer)
+    }
+
+    private var serverHostString: String {
+        let host = NCBrandOptions.shared.linkLoginHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        return host.isEmpty ? "https://cloudviet.mmovn.space" : host
     }
 
     var body: some View {
@@ -92,26 +69,15 @@ struct NCAccountSetupView: View {
         }
         .sheet(isPresented: $isShowingQRScanner) {
             NCQRCodeScannerView { payload in
-                selectedProvider = payload.server.absoluteString.contains("cloudviet.mmovn.space") ? .cloudViet : .custom
-                serverAddress = payload.server.absoluteString
                 username = payload.user
                 password = payload.password
                 Task {
-                    await performDirectLogin()
+                    await performDirectLogin(overrideHost: payload.server)
                 }
             }
         }
         .sheet(item: $signUpWebURL) { url in
             NCWebSheetView(url: url)
-        }
-        .sheet(isPresented: $isShowingBrowserLogin) {
-            ServerAddressView(backgroundColor: .constant(brandColor),
-                              brandImage: Image("logo"),
-                              sharedAccounts: model.sharedAccounts,
-                              userAgent: userAgent,
-                              configuration: model.configuration) { host, name, pass in
-                try await model.addAccount(host: host, user: name, password: pass)
-            }
         }
         .onAppear {
             model.presenter?.setNeedsUpdateOfSupportedInterfaceOrientations()
@@ -181,29 +147,29 @@ struct NCAccountSetupView: View {
                     featureRow(
                         icon: "lock.shield.fill",
                         text: languageManager.text(
-                            vi: "Lưu trữ đám mây bảo mật với Gateway & Netlify Blobs Vault",
-                            en: "Secure cloud storage powered by Gateway & Netlify Blobs Vault"
+                            vi: "Lưu trữ đám mây bảo mật với CloudViet Vault",
+                            en: "Secure cloud storage powered by CloudViet Vault"
                         )
                     )
                     featureRow(
                         icon: "arrow.triangle.2.circlepath.circle.fill",
                         text: languageManager.text(
-                            vi: "Đồng bộ ảnh, tài liệu & chia sẻ link nhanh chóng trên iPhone/iPad",
-                            en: "Fast file sync, photo backup & link sharing on iPhone/iPad"
+                            vi: "Đồng bộ ảnh, tài liệu & chia sẻ link nhanh chóng",
+                            en: "Fast file sync, photo backup & link sharing"
                         )
                     )
                     featureRow(
                         icon: "qrcode.viewfinder",
                         text: languageManager.text(
-                            vi: "Đăng nhập trực tiếp, quét mã QR hoặc chọn nhà cung cấp linh hoạt",
-                            en: "Direct sign-in, QR code login, and flexible server providers"
+                            vi: "Đăng nhập trực tiếp hoặc quét mã QR tiện lợi",
+                            en: "Direct sign-in or instant QR code login"
                         )
                     )
                     featureRow(
                         icon: "globe",
                         text: languageManager.text(
-                            vi: "Hỗ trợ song ngữ Tiếng Việt & English, chuyển đổi tức thì",
-                            en: "Bilingual Vietnamese & English support with instant switching"
+                            vi: "Hỗ trợ song ngữ Tiếng Việt & English",
+                            en: "Bilingual Vietnamese & English support"
                         )
                     )
                 }
@@ -290,49 +256,23 @@ struct NCAccountSetupView: View {
                         ))
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.9))
+
+                        HStack(spacing: 6) {
+                            Image(systemName: "lock.fill")
+                                .font(.caption2)
+                            Text("cloudviet.mmovn.space")
+                                .font(.caption.weight(.medium))
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.16))
+                        .foregroundStyle(.white)
+                        .clipShape(Capsule())
                     }
                     .padding(.vertical, 4)
 
                     // Login Card
                     VStack(alignment: .leading, spacing: 14) {
-                        // Provider picker
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(languageManager.text(vi: "Nhà cung cấp / Máy chủ", en: "Provider / Server"))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-
-                            Picker("", selection: $selectedProvider) {
-                                ForEach(CloudVietProvider.allCases) { provider in
-                                    Text(provider.title(language: languageManager)).tag(provider)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Color(uiColor: .secondarySystemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .onChange(of: selectedProvider) { _, newValue in
-                                if newValue == .cloudViet {
-                                    serverAddress = NCBrandOptions.shared.linkLoginHost
-                                }
-                                errorMessage = nil
-                            }
-                        }
-
-                        if selectedProvider == .custom {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(languageManager.text(vi: "Địa chỉ máy chủ", en: "Server URL"))
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                TextField("https://cloudviet.mmovn.space", text: $serverAddress)
-                                    .textFieldStyle(.roundedBorder)
-                                    .keyboardType(.URL)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                            }
-                        }
-
                         VStack(alignment: .leading, spacing: 6) {
                             Text(languageManager.text(vi: "Tên đăng nhập", en: "Username"))
                                 .font(.caption.weight(.semibold))
@@ -420,7 +360,7 @@ struct NCAccountSetupView: View {
                             }
 
                             Button {
-                                if let url = URL(string: NCBrandOptions.shared.linkloginPreferredProviders) {
+                                if let url = URL(string: serverHostString) {
                                     signUpWebURL = url
                                 }
                             } label: {
@@ -437,24 +377,9 @@ struct NCAccountSetupView: View {
                             }
                         }
 
-                        if selectedProvider == .custom {
-                            Button {
-                                isShowingBrowserLogin = true
-                            } label: {
-                                Label(
-                                    languageManager.text(vi: "Đăng nhập qua trình duyệt (Nextcloud)", en: "Browser Login (Nextcloud)"),
-                                    systemImage: "safari"
-                                )
-                                .font(.footnote.weight(.medium))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                            }
-                            .foregroundStyle(brandColor)
-                        }
-
                         Text(languageManager.text(
-                            vi: "Mẹo: Nếu bạn vừa bấm Đăng ký trên web, hãy đóng cửa sổ web (chờ admin duyệt nếu tài khoản mới) rồi nhập Tên đăng nhập & Mật khẩu ở trên để vào app.",
-                            en: "Tip: If you just signed up on the web, close the browser sheet (wait for admin approval if required) and enter your username & password above to sign in."
+                            vi: "Nếu bạn chưa có tài khoản, bấm Đăng ký để tạo tài khoản trên cloudviet.mmovn.space, sau đó nhập Tên đăng nhập & Mật khẩu ở trên.",
+                            en: "If you don't have an account yet, tap Sign Up to register on cloudviet.mmovn.space, then sign in above."
                         ))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -476,29 +401,19 @@ struct NCAccountSetupView: View {
 
     // MARK: - Direct Login
 
-    private func performDirectLogin() async {
+    private func performDirectLogin(overrideHost: URL? = nil) async {
         errorMessage = nil
-        let rawHost = (selectedProvider == .cloudViet ? NCBrandOptions.shared.linkLoginHost : serverAddress)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanUser = username.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        guard !rawHost.isEmpty else {
-            errorMessage = languageManager.text(vi: "Vui lòng nhập địa chỉ máy chủ.", en: "Please enter the server address.")
-            return
-        }
         guard !cleanUser.isEmpty, !password.isEmpty else {
-            errorMessage = languageManager.text(vi: "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.", en: "Please enter both username and password.")
+            errorMessage = languageManager.text(
+                vi: "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.",
+                en: "Please enter both username and password."
+            )
             return
         }
 
-        var normalized = rawHost
-        if !normalized.lowercased().hasPrefix("http://") && !normalized.lowercased().hasPrefix("https://") {
-            normalized = "https://" + normalized
-        }
-        while normalized.hasSuffix("/") {
-            normalized.removeLast()
-        }
-        guard let hostURL = URL(string: normalized) else {
+        guard let hostURL = overrideHost ?? URL(string: serverHostString) else {
             errorMessage = languageManager.text(vi: "Địa chỉ máy chủ không hợp lệ.", en: "Invalid server URL.")
             return
         }
@@ -510,7 +425,10 @@ struct NCAccountSetupView: View {
             try await model.addAccount(host: hostURL, user: cleanUser, password: password)
         } catch let nkError as NKError {
             errorMessage = nkError.errorDescription.isEmpty
-                ? languageManager.text(vi: "Đăng nhập thất bại. Vui lòng kiểm tra tài khoản hoặc trạng thái duyệt.", en: "Sign in failed. Please check your credentials or approval status.")
+                ? languageManager.text(
+                    vi: "Đăng nhập thất bại. Vui lòng kiểm tra tài khoản hoặc trạng thái duyệt.",
+                    en: "Sign in failed. Please check your credentials or approval status."
+                )
                 : nkError.errorDescription
         } catch {
             errorMessage = error.localizedDescription

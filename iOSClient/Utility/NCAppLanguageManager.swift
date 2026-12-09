@@ -29,10 +29,20 @@ enum NCAppLanguage: String, CaseIterable, Identifiable, Sendable {
 
 private final class NCLocalizedBundle: Bundle, @unchecked Sendable {
     nonisolated(unsafe) static var activeLanguageBundle: Bundle?
+    nonisolated(unsafe) static var fallbackBundle: Bundle?
 
     override func localizedString(forKey key: String, value: String?, table tableName: String?) -> String {
         if let bundle = Self.activeLanguageBundle {
-            return bundle.localizedString(forKey: key, value: value, table: tableName)
+            let result = bundle.localizedString(forKey: key, value: value, table: tableName)
+            if result != key {
+                return result
+            }
+        }
+        if let fallback = Self.fallbackBundle {
+            let result = fallback.localizedString(forKey: key, value: value, table: tableName)
+            if result != key {
+                return result
+            }
         }
         return super.localizedString(forKey: key, value: value, table: tableName)
     }
@@ -67,6 +77,9 @@ final class NCAppLanguageManager {
 
     private func applyBundle(for language: NCAppLanguage) {
         UserDefaults.standard.set([language.rawValue, language == .vi ? "en" : "vi"], forKey: "AppleLanguages")
+        if let enPath = Bundle.main.path(forResource: "en", ofType: "lproj") {
+            NCLocalizedBundle.fallbackBundle = Bundle(path: enPath)
+        }
         if let path = Bundle.main.path(forResource: language.rawValue, ofType: "lproj"),
            let bundle = Bundle(path: path) {
             NCLocalizedBundle.activeLanguageBundle = bundle
