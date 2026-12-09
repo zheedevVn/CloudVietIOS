@@ -12,6 +12,9 @@ env:
   SCHEME: CloudVietIOS
   APP_NAME: CloudVietIOS
 
+permissions:
+  contents: write
+
 jobs:
   build-ipa:
     name: Build Unsigned IPA
@@ -63,9 +66,16 @@ jobs:
           cd build/ipa
           zip -qry "../${{ env.APP_NAME }}.ipa" Payload
 
-      - name: Upload CloudVietIOS.ipa Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: CloudVietIOS-IPA
-          path: build/CloudVietIOS.ipa
-          retention-days: 14
+      - name: Publish CloudVietIOS.ipa to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          TITLE="CloudVietIOS IPA (Build #${{ github.run_number }})"
+          NOTES="Build tự động từ commit ${{ github.sha }}. Tải trực tiếp file CloudVietIOS.ipa bên dưới (không qua file .zip)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
+            gh release upload "$TAG" "build/${{ env.APP_NAME }}.ipa" --clobber
+          else
+            gh release create "$TAG" "build/${{ env.APP_NAME }}.ipa" --title "$TITLE" --notes "$NOTES"
+          fi
