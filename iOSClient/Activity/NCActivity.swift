@@ -182,6 +182,18 @@ extension NCActivity: UITableViewDelegate {
 
 extension NCActivity: UITableViewDataSource {
     func numberOfSections(in tableView: UITableView) -> Int {
+        if sectionDates.isEmpty {
+            var config = UIContentUnavailableConfiguration.empty()
+            config.image = UIImage(systemName: "bolt.horizontal.circle")
+            config.text = NCAppLanguageManager.shared.text(vi: "Chưa có hoạt động nào", en: "No activity yet")
+            config.secondaryText = NCAppLanguageManager.shared.text(
+                vi: "Các hoạt động tải lên, đồng bộ và chia sẻ sẽ hiển thị tại đây.",
+                en: "Upload, sync, and share activities will appear here."
+            )
+            tableView.backgroundView = UIContentUnavailableView(configuration: config)
+        } else {
+            tableView.backgroundView = nil
+        }
         return sectionDates.count
     }
 

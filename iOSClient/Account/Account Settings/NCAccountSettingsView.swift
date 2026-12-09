@@ -54,11 +54,18 @@ struct NCAccountSettingsView: View {
                                 }
                                 Text(model.getUserName())
                                     .cappedFont(.subheadline, maxDynamicType: .xxxLarge)
-                                    .font(.subheadline)
+                                    .font(.subheadline.weight(.semibold))
+                                if let urlBase = model.tblAccounts[index].urlBase as String?, !urlBase.isEmpty {
+                                    Text(urlBase)
+                                        .cappedFont(.caption, maxDynamicType: .xxxLarge)
+                                        .foregroundStyle(.secondary)
+                                }
                                 Spacer()
-                                    .frame(height: 10)
-                                Text(status.statusMessage)
-                                    .cappedFont(.caption, maxDynamicType: .xxxLarge)
+                                    .frame(height: 8)
+                                if !status.statusMessage.isEmpty {
+                                    Text(status.statusMessage)
+                                        .cappedFont(.caption, maxDynamicType: .xxxLarge)
+                                }
                                 Spacer()
                                     .frame(height: 20)
                                 //

@@ -98,10 +98,11 @@ class NCAccountSettingsModel: ObservableObject, ViewOnAppearHandling {
     /// Func to get the user display name + alias
     func getUserName() -> String {
         guard let tblAccount else { return "" }
+        let baseName = tblAccount.displayName.isEmpty ? tblAccount.user : tblAccount.displayName
         if alias.isEmpty {
-            return tblAccount.displayName
+            return baseName
         } else {
-            return tblAccount.displayName + " (\(alias))"
+            return baseName + " (\(alias))"
         }
     }
 
@@ -117,7 +118,7 @@ class NCAccountSettingsModel: ObservableObject, ViewOnAppearHandling {
     func getUserStatus() -> (statusImage: UIImage?, statusImageColor: UIColor, statusMessage: String, descriptionMessage: String) {
         guard let tblAccount,
               let capabilities = NCNetworking.shared.capabilities[tblAccount.account] else {
-            return (UIImage(), .black, "", "")
+            return (nil, .black, "", "")
         }
         if capabilities.userStatusEnabled,
            let tableAccount = database.getTableAccount(predicate: NSPredicate(format: "account == %@", tblAccount.account)) {
@@ -139,10 +140,10 @@ class NCAccountSettingsModel: ObservableObject, ViewOnAppearHandling {
 
     /// Function to know the height of "account" data
     func getTableViewHeight() -> CGFloat {
-        guard let tblAccount,
-              let capabilities = NCNetworking.shared.capabilities[tblAccount.account] else {
+        guard let tblAccount else {
             return 0
         }
+        let capabilities = NCNetworking.shared.capabilities[tblAccount.account] ?? NKCapabilities.Capabilities()
         var height: CGFloat = capabilities.userStatusEnabled ? 190 : 220
         if capabilities.userStatusEnabled,
            let tableAccount = database.getTableAccount(predicate: NSPredicate(format: "account == %@", tblAccount.account)) {
