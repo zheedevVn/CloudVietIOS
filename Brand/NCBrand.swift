@@ -65,7 +65,7 @@ final class NCBrandOptions: @unchecked Sendable {
     var brandUserAgent: String = "CloudViet"
     var textCopyrightNextcloudiOS: String = "CloudViet for iOS %@ © 2026"
     var textCopyrightNextcloudServer: String = "CloudViet Server %@"
-    var loginBaseUrl: String = ""
+    var loginBaseUrl: String = "https://cloudviet.mmovn.space"
     var pushNotificationServerProxy: String = ""
     var linkLoginHost: String = "https://cloudviet.mmovn.space"
     var linkloginPreferredProviders: String = "https://cloudviet.mmovn.space"

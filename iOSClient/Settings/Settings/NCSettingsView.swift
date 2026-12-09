@@ -29,6 +29,7 @@ struct NCSettingsView: View {
 #endif
     // Object of ViewModel of this view
     @ObservedObject var model: NCSettingsModel
+    @State private var languageManager = NCAppLanguageManager.shared
 
     var capabilities: NKCapabilities.Capabilities {
         NCNetworking.shared.capabilities[model.controller?.account ?? ""] ?? NKCapabilities.Capabilities()
@@ -36,6 +37,38 @@ struct NCSettingsView: View {
 
     var body: some View {
         Form {
+            // Language Section (Vietnamese prioritized + English)
+            Section(content: {
+                Picker(selection: Binding(
+                    get: { languageManager.current },
+                    set: { newLang in
+                        languageManager.setLanguage(newLang)
+                    }
+                )) {
+                    ForEach(NCAppLanguage.allCases) { lang in
+                        Text(lang.displayName).tag(lang)
+                    }
+                } label: {
+                    HStack {
+                        Image(systemName: "globe")
+                            .font(.icon())
+                            .foregroundColor(Color(NCBrandColor.shared.iconImageColor))
+                            .frame(width: 39)
+                        Text(languageManager.text(vi: "Ngôn ngữ", en: "Language"))
+                            .font(.body)
+                    }
+                }
+            }, header: {
+                Text(languageManager.text(vi: "Ngôn ngữ hiển thị", en: "Display Language"))
+                    .font(.headline)
+            }, footer: {
+                Text(languageManager.text(
+                    vi: "Mặc định ưu tiên Tiếng Việt. Bạn có thể chuyển đổi qua lại giữa Tiếng Việt và English bất cứ lúc nào.",
+                    en: "Vietnamese is prioritized by default. You can switch between Tiếng Việt and English anytime."
+                ))
+                .font(.footnote)
+            })
+
             // `Privacy` Section
             Section(content: {
                 Button(action: {

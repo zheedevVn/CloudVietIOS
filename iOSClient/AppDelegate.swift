@@ -22,13 +22,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
     var notificationSettings: UNNotificationSettings?
 
-    let backgroundQueue = DispatchQueue(label: "com.nextcloud.bgTaskQueue")
+    let backgroundQueue = DispatchQueue(label: "vn.zheedev.CloudVietIOS.bgTaskQueue")
     let global = NCGlobal.shared
 
     var bgTask: UIBackgroundTaskIdentifier = .invalid
     var pushSubscriptionTask: Task<Void, Never>?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        NCAppLanguageManager.shared.applyInitialLanguage()
 #if DEBUG
         // Give security UI tests a repeatable starting state on their dedicated simulator.
         if isUiTestingEnabled && ProcessInfo.processInfo.arguments.contains("UI_TESTING_PASSCODE") {

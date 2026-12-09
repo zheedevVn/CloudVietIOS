@@ -1,8 +1,8 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.10980,0.68627,1.00000,1.00000",
-      "srgb:0.00000,0.50980,0.78824,1.00000"
+      "srgb:0.07843,0.72157,0.65098,1.0",
+      "srgb:0.05882,0.46275,0.43137,1.0"
     ],
     "orientation" : {
       "start" : {
@@ -19,10 +19,10 @@
     {
       "layers" : [
         {
-          "image-name" : "Nextcloud-logo-white.svg",
-          "name" : "Nextcloud-logo-white",
+          "image-name" : "CloudViet-logo-white.svg",
+          "name" : "CloudViet-logo-white",
           "position" : {
-            "scale" : 6.8,
+            "scale" : 1.0,
             "translation-in-points" : [
               0,
               0
