@@ -13,6 +13,7 @@ struct NCAccountSettingsView: View {
     @State private var showPushCertificate = false
     @State private var showDeleteAccountAlert: Bool = false
     @State private var showAddAccount: Bool = false
+    @State private var showUpgradeSheet: Bool = false
     @State private var animation: Bool = false
 
     var capabilities: NKCapabilities.Capabilities {
@@ -232,6 +233,29 @@ struct NCAccountSettingsView: View {
                                     certificateDetailsView(privateKeyString: privateKeyString, host: host, title: NSLocalizedString("_certificate_pn_view_", comment: ""))
                                 }
                             }
+                        }
+                    }
+                })
+                //
+                // Upgrade / Buy plan
+                Section(content: {
+                    Button(action: {
+                        showUpgradeSheet = true
+                    }, label: {
+                        HStack {
+                            Image(systemName: "crown.fill")
+                                .font(.icon())
+                                .foregroundStyle(Color(red: 0.06, green: 0.46, blue: 0.43))
+                                .frame(width: 26)
+                            Text(NCAppLanguageManager.shared.text(vi: "Mua gói / Nâng cấp dung lượng", en: "Buy Plan / Upgrade Storage"))
+                                .cappedFont(.body, maxDynamicType: .accessibility2)
+                                .foregroundStyle(Color(NCBrandColor.shared.textColor))
+                        }
+                    })
+                    .sheet(isPresented: $showUpgradeSheet) {
+                        let billingUrlString = (model.tblAccount?.urlBase.isEmpty == false ? model.tblAccount?.urlBase : nil) ?? NCBrandOptions.shared.loginBaseUrl
+                        if let url = URL(string: billingUrlString) {
+                            NCWebSheetView(url: url)
                         }
                     }
                 })

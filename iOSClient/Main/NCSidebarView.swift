@@ -51,6 +51,7 @@ struct NCSidebarView: View {
     @State private var notificationCount: Int?
     @State private var isVisible = false
     @State private var isClosing = false
+    @State private var showBillingSheet = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var activeAccount: String {
@@ -392,36 +393,58 @@ struct NCSidebarView: View {
     @ViewBuilder
     private var quotaFooter: some View {
         if !quotaDescription.isEmpty {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .stroke(Color.secondary, lineWidth: 1.5)
-                    if quotaHasLimit && quotaProgress > 0 {
-                        Path { path in
-                            let center = CGPoint(x: 14, y: 14)
-                            path.move(to: center)
-                            path.addArc(center: center, radius: 13,
-                                        startAngle: .degrees(-90),
-                                        endAngle: .degrees(-90 + 360 * quotaProgress),
-                                        clockwise: false)
-                            path.closeSubpath()
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle()
+                            .stroke(Color.secondary, lineWidth: 1.5)
+                        if quotaHasLimit && quotaProgress > 0 {
+                            Path { path in
+                                let center = CGPoint(x: 14, y: 14)
+                                path.move(to: center)
+                                path.addArc(center: center, radius: 13,
+                                            startAngle: .degrees(-90),
+                                            endAngle: .degrees(-90 + 360 * quotaProgress),
+                                            clockwise: false)
+                                path.closeSubpath()
+                            }
+                            .fill(quotaProgress >= 0.9 ? Color.red : Color.secondary)
                         }
-                        .fill(quotaProgress >= 0.9 ? Color.red : Color.secondary)
+                    }
+                    .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
+                    Text(quotaDescription)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+
+                Button {
+                    showBillingSheet = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "crown.fill")
+                            .font(.caption)
+                        Text(NCAppLanguageManager.shared.text(vi: "Mua gói / Nâng cấp dung lượng", en: "Buy Plan / Upgrade Storage"))
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color(red: 0.06, green: 0.46, blue: 0.43), in: Capsule())
+                }
+                .sheet(isPresented: $showBillingSheet) {
+                    if let url = URL(string: NCBrandOptions.shared.loginBaseUrl) {
+                        NCWebSheetView(url: url)
                     }
                 }
-                .frame(width: 28, height: 28)
-                .accessibilityHidden(true)
-                Text(quotaDescription)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 44)
             .padding(.trailing, 32)
             .padding(.top, 12)
             .padding(.bottom, 16)
-            .accessibilityElement(children: .combine)
         }
     }
 
