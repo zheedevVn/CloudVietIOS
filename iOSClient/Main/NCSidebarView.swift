@@ -82,6 +82,7 @@ struct NCSidebarView: View {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                 isVisible = true
             }
+            await refreshQuota()
         }
         // Only the expanded phone portrait layout (Duo) inherits the navbar inset.
         // Other phones and iPad retain their original safe-area behavior.
@@ -434,7 +435,11 @@ struct NCSidebarView: View {
                     .padding(.vertical, 6)
                     .background(Color(red: 0.06, green: 0.46, blue: 0.43), in: Capsule())
                 }
-                .sheet(isPresented: $showBillingSheet) {
+                .sheet(isPresented: $showBillingSheet, onDismiss: {
+                    Task {
+                        await refreshQuota()
+                    }
+                }) {
                     if let url = URL(string: NCBrandOptions.shared.loginBaseUrl) {
                         NCWebSheetView(url: url)
                     }
@@ -445,6 +450,16 @@ struct NCSidebarView: View {
             .padding(.trailing, 32)
             .padding(.top, 12)
             .padding(.bottom, 16)
+        }
+    }
+
+    private func refreshQuota() async {
+        let result = await NextcloudKit.shared.getUserProfileAsync(account: activeAccount)
+        if result.error == .success, let userProfile = result.userProfile {
+            await NCManageDatabase.shared.setAccountUserProfileAsync(account: activeAccount, userProfile: userProfile)
+            if let tableAccount = await NCManageDatabase.shared.getTableAccountAsync(predicate: NSPredicate(format: "account == %@", activeAccount)) {
+                updateQuota(tableAccount)
+            }
         }
     }
 

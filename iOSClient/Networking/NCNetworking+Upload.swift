@@ -36,7 +36,16 @@ extension NCNetworking {
               ownerId: String?,
               permissions: String?,
               error: NKError) {
-        let options = NKRequestOptions(customHeader: customHeaders, queue: .global(qos: .utility))
+        var headers = customHeaders ?? [:]
+        if headers["Authorization"] == nil,
+           let tblAccount = await NCManageDatabase.shared.getTableAccountAsync(predicate: NSPredicate(format: "account == %@", account)) {
+            let password = NCPreferences().getPassword(account: account)
+            if !password.isEmpty,
+               let credentials = "\(tblAccount.user):\(password)".data(using: .utf8)?.base64EncodedString() {
+                headers["Authorization"] = "Basic \(credentials)"
+            }
+        }
+        let options = NKRequestOptions(customHeader: headers.isEmpty ? nil : headers, queue: .global(qos: .utility))
         let results = await NextcloudKit.shared.uploadAsync(serverUrlFileName: serverUrlFileName,
                                                             fileNameLocalPath: fileNameLocalPath,
                                                             dateCreationFile: creationDate,

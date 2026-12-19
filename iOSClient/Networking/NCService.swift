@@ -81,11 +81,14 @@ class NCService: NSObject {
             return false
         }
 
-        let resultUserProfile = await NextcloudKit.shared.getUserMetadataAsync(account: account, userId: userId)
+        var resultUserProfile = await NextcloudKit.shared.getUserMetadataAsync(account: account, userId: userId)
+        if resultUserProfile.error != .success {
+            resultUserProfile = await NextcloudKit.shared.getUserProfileAsync(account: account)
+        }
 
         if resultUserProfile.error == .success,
            let userProfile = resultUserProfile.userProfile,
-           userId == userProfile.userId {
+           userId == userProfile.userId || userProfile.userId.isEmpty {
             await self.database.setAccountUserProfileAsync(account: resultUserProfile.account, userProfile: userProfile)
             return true
         } else {
