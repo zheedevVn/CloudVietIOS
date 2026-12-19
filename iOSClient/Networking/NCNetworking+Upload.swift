@@ -252,6 +252,53 @@ extension NCNetworking {
 
         start()
 
+#if !EXTENSION
+        if !isAppInBackground {
+            await NCManageDatabase.shared.setMetadataSessionAsync(
+                ocId: metadata.ocId,
+                sessionTaskIdentifier: 0,
+                status: global.metadataStatusUploading
+            )
+
+            await self.transferDispatcher.notifyAllDelegates { delegate in
+                delegate.transferChange(networkingStatus: self.global.networkingStatusUploading,
+                                        account: metadata.account,
+                                        fileName: metadata.fileName,
+                                        serverUrl: metadata.serverUrl,
+                                        selector: metadata.sessionSelector,
+                                        ocId: metadata.ocId,
+                                        destination: nil,
+                                        error: .success)
+            }
+
+            let results = await uploadFile(
+                account: metadata.account,
+                fileNameLocalPath: fileNameLocalPath,
+                serverUrlFileName: metadata.serverUrlFileName,
+                creationDate: metadata.creationDate as Date,
+                dateModificationFile: metadata.date as Date,
+                taskHandler: { task in
+                    taskHandler(task as? URLSessionUploadTask)
+                }
+            )
+
+            if results.error == .success {
+                await uploadSuccess(
+                    withMetadata: metadata,
+                    ocId: results.ocId ?? metadata.ocId,
+                    etag: results.etag,
+                    date: results.date,
+                    ownerId: results.ownerId,
+                    permissions: results.permissions
+                )
+            } else {
+                await uploadError(withMetadata: metadata, error: results.error)
+            }
+
+            return results.error
+        }
+#endif
+
         let (task, error) = await backgroundSession.uploadAsync(
             serverUrlFileName: metadata.serverUrlFileName,
             fileNameLocalPath: fileNameLocalPath,

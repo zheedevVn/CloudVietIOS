@@ -124,6 +124,20 @@ class NCNetworking: @unchecked Sendable, NextcloudKitDelegate {
             } else {
                 completionHandler(URLSession.AuthChallengeDisposition.cancelAuthenticationChallenge, nil)
             }
+        } else if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic,
+                  challenge.previousFailureCount == 0 {
+            let host = challenge.protectionSpace.host.lowercased()
+            if let tblAccount = NCManageDatabase.shared.getAllTableAccount().first(where: {
+                URL(string: $0.urlBase)?.host?.lowercased() == host
+            }) {
+                let password = NCPreferences().getPassword(account: tblAccount.account)
+                if !password.isEmpty {
+                    let credential = URLCredential(user: tblAccount.user, password: password, persistence: .forSession)
+                    completionHandler(.useCredential, credential)
+                    return
+                }
+            }
+            completionHandler(.performDefaultHandling, nil)
         } else {
             self.checkTrustedChallenge(session, didReceive: challenge, completionHandler: completionHandler)
         }
